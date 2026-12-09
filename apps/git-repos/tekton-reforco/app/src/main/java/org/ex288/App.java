@@ -1,0 +1,4 @@
+package org.ex288;
+public class App {
+    public static void main(String[] args) { System.out.println("EX288 Tekton"); }
+}
