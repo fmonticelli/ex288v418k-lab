@@ -1,0 +1,9 @@
+apiVersion: triggers.tekton.dev/v1beta1
+kind: Trigger
+metadata:
+  name: java-trigger
+spec:
+  bindings:
+    - ref: java-binding
+  template:
+    ref: java-template

@@ -1,0 +1,76 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: java-pipeline
+spec:
+  params:
+    - name: git-url
+      type: string
+    - name: revision
+      type: string
+      default: main
+  workspaces:
+    - name: source
+  tasks:
+    - name: git-clone
+      params:
+        - {name: URL, value: "$(params.git-url)"}
+        - {name: REVISION, value: "$(params.revision)"}
+      workspaces:
+        - {name: source, workspace: source}
+      taskSpec:
+        params:
+          - {name: URL, type: string}
+          - {name: REVISION, type: string}
+        workspaces:
+          - name: source
+        steps:
+          - name: clone
+            image: docker.io/alpine/git:2.47.2
+            env:
+              - {name: GIT_URL, value: "$(params.URL)"}
+              - {name: REVISION, value: "$(params.REVISION)"}
+              - name: GIT_USER
+                valueFrom: {secretKeyRef: {name: git-creds, key: username}}
+              - name: GIT_PASSWORD
+                valueFrom: {secretKeyRef: {name: git-creds, key: password}}
+            script: |
+              #!/bin/sh
+              set -eu
+              export GIT_TERMINAL_PROMPT=0
+              export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper
+              export GIT_CONFIG_VALUE_0='!f() { printf "username=%s\npassword=%s\n" "$GIT_USER" "$GIT_PASSWORD"; }; f'
+              case "$GIT_URL" in http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git) ;; *) exit 2 ;; esac
+              cd "$(workspaces.source.path)"
+              rm -rf checkout
+              git clone --branch "$REVISION" -- "$GIT_URL" checkout
+    - name: maven-build
+      runAfter: [git-clone]
+      workspaces:
+        - {name: source, workspace: source}
+      taskSpec:
+        workspaces:
+          - name: source
+        steps:
+          - name: package
+            image: docker.io/library/maven:3.9-eclipse-temurin-17
+            workingDir: $(workspaces.source.path)/checkout/app
+            script: |
+              #!/bin/sh
+              set -eu
+              mvn -B -Dmaven.repo.local=/tmp/m2 package
+    - name: validate
+      runAfter: [maven-build]
+      workspaces:
+        - {name: source, workspace: source}
+      taskSpec:
+        workspaces:
+          - name: source
+        steps:
+          - name: check
+            image: docker.io/library/maven:3.9-eclipse-temurin-17
+            script: |
+              #!/bin/sh
+              set -eu
+              jar tf "$(workspaces.source.path)/checkout/app/target/java-app-1.0.jar" | grep -q 'org/ex288/App.class'
+              echo ARTIFACT_OK

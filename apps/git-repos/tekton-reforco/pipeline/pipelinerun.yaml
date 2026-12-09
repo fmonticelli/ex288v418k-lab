@@ -1,0 +1,13 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  name: java-build
+spec:
+  pipelineRef: {name: java-pipeline}
+  taskRunTemplate: {serviceAccountName: pipeline}
+  params:
+    - {name: git-url, value: "http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git"}
+    - {name: revision, value: main}
+  workspaces:
+    - name: source
+      persistentVolumeClaim: {claimName: pipeline-source}

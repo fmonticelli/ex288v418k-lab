@@ -15,6 +15,10 @@ Laboratório prático de preparação para a certificação Red Hat EX288, com f
 6. [Anexo: objetivos fora das 8 tasks](10-outros-objetivos/README.md)
 7. Material de referência e histórico: [fontes](90-fontes/) · [documentação complementar](00-guia/)
 
+## Reforço Tekton
+
+[T8 — Maven e Triggers](08-cicd-pipelines/reforco-tekton.md), disponível também no portal (T9, exercício adicional). **Não validado no cluster.**
+
 ## Como usar cada task
 
 Cada pasta tem `README.md` (o que a task pede, caminho mais rápido, variações, armadilhas, onde achar na doc), `exercicios.md` (resultado esperado, sem passo a passo) e `solucao.md`. Scripts em [scripts/](scripts/): `preparar-0N.sh`, `validar-0N.sh` (PASS/FAIL por exercício; sai ≠ 0 se algo falhar) e `limpar-0N.sh`.

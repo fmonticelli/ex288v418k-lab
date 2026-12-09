@@ -1,0 +1,8 @@
+apiVersion: triggers.tekton.dev/v1beta1
+kind: TriggerBinding
+metadata:
+  name: java-binding
+spec:
+  params:
+    - {name: git-url, value: "$(body.repository.url)"}
+    - {name: revision, value: "$(body.branch)"}
