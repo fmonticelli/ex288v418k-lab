@@ -68,7 +68,8 @@ a{color:var(--blue)}
 .segmented button{flex:1;border:0;background:transparent;color:var(--nav-text);padding:7px 8px;border-radius:3px;font-size:13px;font-weight:500}
 .segmented button:hover{background:var(--nav-hover)}
 .segmented button[aria-pressed="true"]{background:#fff;color:var(--black);font-weight:600}
-.variant-row{margin-top:10px}
+.variant-row{margin-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
+.variant-row button{min-width:0;min-height:36px;padding:7px 6px;white-space:normal;line-height:1.3;overflow-wrap:break-word}
 .nav-list{list-style:none;margin:0;padding:0}
 .nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;color:var(--nav-text);padding:9px 24px;font-size:14px;border-left:3px solid transparent}
 .nav-item:hover{background:var(--nav-hover);color:#fff}
