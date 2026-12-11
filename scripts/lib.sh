@@ -42,17 +42,26 @@ sim_ns() {
     B:7) echo summit ;;
     B:8) echo orchard ;;
     B:4-shared) echo copper-shared ;;
+    C:1) echo amber ;;
+    C:2) echo basalt ;;
+    C:3) echo jade ;;
+    C:4) echo sequoia ;;
+    C:5) echo pearl ;;
+    C:6) echo topaz ;;
+    C:7) echo lotus-dev ;;
+    C:7-prod) echo lotus-prod ;;
+    C:8) echo phoenix ;;
     *) die "namespace de simulado invalido: $1/$2" ;;
   esac
 }
 assert_v3_ns() {
-  case "$1" in "$INFRA_NS"|agate|birch|coral|dune|elm|frost|granite|heather|indigo|elm-shared|crimson|quartz|ember|harbor|cobalt|willow|falcon|tundra|onyx|cedar|glacier|copper|violet|lantern|summit|orchard|copper-shared|jasper|maple|obsidian|saffron|raven|tekton-reforco) ;; *) die "namespace nao autorizado: $1" ;; esac
+  case "$1" in "$INFRA_NS"|agate|birch|coral|dune|elm|frost|granite|heather|indigo|elm-shared|crimson|quartz|ember|harbor|cobalt|willow|falcon|tundra|onyx|cedar|glacier|copper|violet|lantern|summit|orchard|copper-shared|jasper|maple|obsidian|saffron|raven|tekton-reforco|amber|basalt|jade|sequoia|pearl|topaz|lotus-dev|lotus-prod|phoenix) ;; *) die "namespace nao autorizado: $1" ;; esac
 }
 
 # Exclusao limitada aos nomes exatos das tarefas e simulados; nunca a infra.
 assert_lab_task_ns() {
   case "$1" in
-    agate|birch|coral|dune|elm|frost|granite|heather|indigo|elm-shared|crimson|quartz|ember|harbor|cobalt|willow|falcon|tundra|onyx|cedar|glacier|copper|violet|lantern|summit|orchard|copper-shared|jasper|maple|obsidian|saffron|raven|tekton-reforco) ;;
+    agate|birch|coral|dune|elm|frost|granite|heather|indigo|elm-shared|crimson|quartz|ember|harbor|cobalt|willow|falcon|tundra|onyx|cedar|glacier|copper|violet|lantern|summit|orchard|copper-shared|jasper|maple|obsidian|saffron|raven|tekton-reforco|amber|basalt|jade|sequoia|pearl|topaz|lotus-dev|lotus-prod|phoenix) ;;
     *) die "projeto fora da lista de tarefas do laboratorio: $1" ;;
   esac
 }

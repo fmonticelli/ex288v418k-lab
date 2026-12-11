@@ -3,6 +3,7 @@
 # Tambem apaga, na raiz do material, os arquivos soltos que as solucoes deixam (app.properties, stack.yaml, values.yaml, *.tgz, wd/).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+if [ "${1:-}" = C ]; then exec bash "$(dirname "${BASH_SOURCE[0]}")/simulado-c-limpar.sh" "${@:2}"; fi
 V="${1:-}"; case "$V" in A|B) ;; *) die "uso: simulado-limpar.sh A|B" ;; esac
 require_login
 delete_projects "$(sim_ns "$V" "1")" "$(sim_ns "$V" "2")" "$(sim_ns "$V" "3")" "$(sim_ns "$V" "4")" "$(sim_ns "$V" "5")" "$(sim_ns "$V" "6")" "$(sim_ns "$V" "7")" "$(sim_ns "$V" "8")"

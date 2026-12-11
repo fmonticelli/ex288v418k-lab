@@ -2,7 +2,8 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require_login
-NS=tekton-reforco
+NS="${1:-tekton-reforco}"
+case "$NS" in tekton-reforco|phoenix) ;; *) die "namespace invalido" ;; esac
 MAVEN=http://nexus.ex288-v3-infra.svc:8081/repository/maven-public/
 run_ok() { [ "$(val "$NS" pipelinerun "$1" '{.status.conditions[?(@.type=="Succeeded")].status}')" = True ]; }
 run_param() { [ "$(val "$NS" pipelinerun "$1" '{.spec.params[?(@.name=="maven-url")].value}')" = "$MAVEN" ]; }

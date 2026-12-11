@@ -3,6 +3,7 @@
 # Uso: bash scripts/simulado-corrigir.sh A|B      (T8 so pontua se o Pipelines Operator existir)
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+if [ "${1:-}" = C ]; then exec bash "$(dirname "${BASH_SOURCE[0]}")/simulado-c-corrigir.sh" "${@:2}"; fi
 V="${1:-}"; case "$V" in A|B) ;; *) die "uso: simulado-corrigir.sh A|B" ;; esac
 require_login
 GOT=0; TOT=0; TGOT=0; TTOT=0

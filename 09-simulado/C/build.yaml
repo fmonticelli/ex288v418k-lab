@@ -1,0 +1,42 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: build-c
+parameters:
+- name: NAME
+  required: true
+- name: GIT_URL
+  required: true
+objects:
+- apiVersion: image.openshift.io/v1
+  kind: ImageStream
+  metadata:
+    name: ${NAME}
+- apiVersion: build.openshift.io/v1
+  kind: BuildConfig
+  metadata:
+    name: ${NAME}
+  spec:
+    source:
+      type: Git
+      git:
+        uri: ${GIT_URL}
+        ref: dev
+      sourceSecret:
+        name: git-creds
+    strategy:
+      type: Source
+      sourceStrategy:
+        from:
+          kind: ImageStreamTag
+          namespace: openshift
+          name: nodejs:20-ubi9
+        env:
+        - name: npm_config_registry
+          value: ${NPM_REGISTRY}
+    output:
+      to:
+        kind: ImageStreamTag
+        name: ${NAME}:latest
+    triggers:
+    - type: ConfigChange

@@ -1,0 +1,54 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: deploy-c
+parameters:
+- name: NAME
+  required: true
+- name: MESSAGE
+  required: true
+- name: NAMESPACE
+  value: topaz
+objects:
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: ${NAME}
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: ${NAME}
+    template:
+      metadata:
+        labels:
+          app: ${NAME}
+      spec:
+        containers:
+        - name: app
+          image: image-registry.openshift-image-registry.svc:5000/${NAMESPACE}/${NAME}:latest
+          env:
+          - name: APP_MESSAGE
+            value: ${MESSAGE}
+          ports:
+          - containerPort: 8080
+- apiVersion: v1
+  kind: Service
+  metadata:
+    name: ${NAME}
+  spec:
+    selector:
+      app: ${NAME}
+    ports:
+    - port: 8080
+      targetPort: 8080
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    name: ${NAME}
+  spec:
+    to:
+      kind: Service
+      name: ${NAME}
+    port:
+      targetPort: 8080
