@@ -6,6 +6,7 @@
 # Rodar de novo sem SIM_ONLY mantem o inicio ja marcado (sim-start); para reiniciar o relogio, rode simulado-limpar.sh antes.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+if [ "${1:-}" = C ]; then exec bash "$(dirname "${BASH_SOURCE[0]}")/simulado-c-preparar.sh" "${@:2}"; fi
 V="${1:-}"; case "$V" in A|B) ;; *) die "uso: simulado-preparar.sh A|B" ;; esac
 ONLY="${2:-${SIM_ONLY:-1 2 3 4 5 6 7 8}}"
 for n in $ONLY; do case "$n" in 1|2|3|4|5|6|7|8) ;; *) die "questao invalida: $n" ;; esac; done
