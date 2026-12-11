@@ -53,6 +53,7 @@ TASKS = {
 SIM_NS = {
     "R": ("jasper", "maple", "obsidian", "saffron", "raven"),
     "A": ("crimson", "quartz", "ember", "harbor", "cobalt", "willow", "falcon", "tundra"),
+    "C": ("amber", "basalt", "jade", "sequoia", "pearl", "topaz", "lotus-dev", "lotus-prod", "phoenix"),
     "B": ("onyx", "cedar", "glacier", "copper", "violet", "lantern", "summit", "orchard", "copper-shared"),
 }
 def target_names(data):
@@ -164,7 +165,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({"tasks": tasks})
         if url.path == "/api/exam":
             variant = parse_qs(url.query).get("variant", ["A"])[0]
-            if variant not in ("A", "B", "R"):
+            if variant not in ("A", "B", "C", "R"):
                 return self.send({"error": "Variante invalida"}, 400)
             md = read("11-reforco-final/README.md") if variant == "R" else read(f"09-simulado/{variant}/enunciado.md")
             if variant == "R":
@@ -196,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
             suffix = TASKS[key][2]
             script = f"{ {'prepare': 'preparar', 'validate': 'validar', 'cleanup': 'limpar'}[action]}-{suffix}.sh"
             args = ()
-        elif mode == "exam" and data.get("variant") in ("A", "B", "R") and action in ("prepare", "validate", "cleanup"):
+        elif mode == "exam" and data.get("variant") in ("A", "B", "C", "R") and action in ("prepare", "validate", "cleanup"):
             v = data["variant"]
             script = f"simulado-{ {'prepare': 'preparar', 'validate': 'corrigir', 'cleanup': 'limpar'}[action]}.sh"
             args = (v,)
