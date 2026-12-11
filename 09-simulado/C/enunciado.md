@@ -1,61 +1,97 @@
 # Simulado C — 3 horas
 
-Cenários autorais. Consulte URLs e credenciais com bash scripts/credenciais.sh --show. Prepare com bash scripts/simulado-preparar.sh C NUMERO. Use nomes exatos.
+Cenários autorais de treinamento. Consulte os endereços e as credenciais dos serviços internos com `bash scripts/credenciais.sh --show`. Prepare cada questão pelo portal. Utilize os nomes especificados e mantenha os recursos nas respectivas namespaces. Não modifique a infraestrutura compartilhada.
 
-## Task 1 — Git
-Namespace **amber**.
-1. Publique webapp privado, branch dev, como atlas, builder openshift/nodejs:20-ubi9, Secret git-creds.
-2. Configure APP_MESSAGE=atlas-c em runtime e npm_config_registry para npm-public do Nexus no build.
-3. Crie Route atlas HTTP e atlas-tls edge Redirect. Ambas devem responder branch dev e atlas-c (HTTPS na segunda).
+## Task 1 — Deploy a partir do Git
 
-## Task 2 — Dockerfile
-Namespace **basalt**.
-1. BuildConfig forge Docker a partir de webapp-docker main, git-creds, saída forge:1.0 e ARG NPM_REGISTRY apontando ao npm-public.
-2. Publique forge da imagem construída com DATA_DIR=/tmp.
-3. Route forge edge Allow: HTTP e HTTPS devem responder webapp-docker e dataDir /tmp.
+Utilize o namespace **amber**.
 
-## Task 3 — S2I
-Namespace **jade**.
-1. Publique webapp-s2i como mosaic, estratégia Source, builder openshift/nodejs:20-ubi9, git-creds.
-2. Configure npm_config_registry para npm-public no build e APP_MESSAGE=mosaic-c em runtime.
-3. Route mosaic HTTP. /build-info mostra Nexus e / retorna mosaic-c.
+1. Disponibilize a aplicação **atlas** a partir da branch `dev` do repositório privado `webapp`, utilizando a imagem de construção `openshift/nodejs:20-ubi9` e as credenciais já disponíveis no Secret `git-creds`.
+2. Durante a construção da imagem, as dependências npm devem ser obtidas do repositório `npm-public` do Nexus.
+3. A aplicação deve receber a variável de ambiente `APP_MESSAGE` com o valor `atlas-c`.
+4. Exponha o serviço por uma Route HTTP chamada `atlas` e uma segunda Route, `atlas-tls`, com terminação TLS edge e redirecionamento de HTTP para HTTPS.
+5. As respostas da aplicação devem identificar a branch `dev` e apresentar a mensagem `atlas-c`.
+
+## Task 2 — Deploy a partir de um Dockerfile
+
+Utilize o namespace **basalt**.
+
+1. Construa a imagem `forge:1.0` a partir do Dockerfile disponível na branch `main` do repositório privado `webapp-docker`. O BuildConfig deve se chamar `forge` e utilizar o Secret `git-creds`.
+2. As dependências npm devem ser obtidas do repositório `npm-public` do Nexus. Mantenha essa configuração no BuildConfig, sem modificar o código-fonte.
+3. Disponibilize a aplicação `forge` a partir da imagem construída. O diretório de dados da aplicação deve ser `/tmp`, configurado pela variável de ambiente `DATA_DIR`.
+4. Exponha a aplicação por uma única Route `forge`, com terminação TLS edge, acessível tanto por HTTP quanto por HTTPS, sem redirecionamento.
+5. Em ambos os protocolos, a resposta deve identificar a aplicação `webapp-docker` e o diretório de dados `/tmp`.
+
+## Task 3 — Source-to-Image
+
+Utilize o namespace **jade**.
+
+1. Disponibilize a aplicação `mosaic` a partir do repositório privado `webapp-s2i`, utilizando a estratégia Source, o builder `openshift/nodejs:20-ubi9` e o Secret `git-creds`.
+2. O processo de construção deve utilizar o repositório `npm-public` do Nexus como registry npm.
+3. A aplicação em execução deve receber a variável `APP_MESSAGE` com o valor `mosaic-c`, independentemente da configuração padrão do repositório.
+4. Exponha a aplicação por uma Route HTTP chamada `mosaic`. O endpoint `/` deve apresentar a mensagem `mosaic-c` e `/build-info` deve identificar o Nexus utilizado durante a construção.
 
 ## Task 4 — Probes
-Namespace **sequoia**.
-1. Deployment beacon existente demora 35 segundos para iniciar.
-2. Configure startup HTTP /healthz:8080, período 5, timeout 2, failureThreshold 12.
-3. Configure readiness HTTP /ready:8080, período 4, timeout 2, failureThreshold 3.
-4. Configure liveness HTTP /healthz:8080, período 10, timeout 2, failureThreshold 3.
-5. Escale para 2 réplicas Ready sem reinícios. Route beacon edge Allow, ambos protocolos.
 
-## Task 5 — Configuração
-Namespace **pearl**.
-1. Crie ConfigMap settings por literal GREETING=HelloC e LANG_CODE=pt-BR.
-2. Crie ConfigMap endpoint-config a partir de arquivo API_HOST contendo http://backend:8080 sem quebra de linha.
-3. Injete todas as chaves dos dois ConfigMaps no Deployment cfgapp.
-4. Injete DB_USER e DB_PASSWORD do Secret db-access existente.
-5. Configure POD_NAME via fieldRef metadata.name.
-6. Route cfgapp HTTP deve retornar HelloC, pt-BR, backend, svc-c, hasPassword true e nome real do pod.
+Utilize o namespace **sequoia**.
+
+O Deployment `beacon` está disponível e a aplicação demora aproximadamente 35 segundos para iniciar. O serviço utiliza a porta 8080.
+
+1. Configure uma verificação de inicialização HTTP em `/healthz`, executada a cada 5 segundos, com timeout de 2 segundos e tolerância de 12 falhas consecutivas.
+2. Configure uma verificação de prontidão HTTP em `/ready`, executada a cada 4 segundos, com timeout de 2 segundos e tolerância de 3 falhas consecutivas.
+3. Configure uma verificação de atividade HTTP em `/healthz`, executada a cada 10 segundos, com timeout de 2 segundos e tolerância de 3 falhas consecutivas.
+4. Mantenha duas réplicas prontas, sem reinícios dos containers.
+5. Disponibilize a aplicação através de uma única Route `beacon`, com terminação TLS edge, que responda tanto por HTTP quanto por HTTPS sem redirecionamento.
+
+## Task 5 — ConfigMaps e Secret
+
+Utilize o namespace **pearl**.
+
+O Deployment `cfgapp` e o Secret `db-access` já estão disponíveis.
+
+1. Crie o ConfigMap `settings` a partir dos valores literais `GREETING=HelloC` e `LANG_CODE=pt-BR`.
+2. Crie o ConfigMap `endpoint-config` a partir de um arquivo chamado `API_HOST`, cujo conteúdo deve ser `http://backend:8080`, sem quebra de linha ao final.
+3. Disponibilize todas as chaves dos dois ConfigMaps como variáveis de ambiente da aplicação.
+4. Disponibilize os valores `DB_USER` e `DB_PASSWORD` do Secret existente como variáveis de ambiente de mesmo nome. Preserve o Secret.
+5. Adicione uma variável de ambiente chamada `POD_NAME` que receba automaticamente o nome do próprio pod em que a aplicação está sendo executada. O valor deve acompanhar a substituição ou recriação do pod.
+6. Exponha a aplicação por uma Route HTTP chamada `cfgapp`. A resposta deve apresentar a saudação `HelloC`, o idioma `pt-BR`, o endereço `http://backend:8080`, o usuário `svc-c`, a indicação de senha configurada e o nome real do pod.
 
 ## Task 6 — Templates
-Namespace **topaz**.
-1. Clone repo privado templates-c. Corrija parâmetro ausente no build.yaml.
-2. Cadastre Templates build-c e deploy-c no OpenShift.
-3. Processe os Templates registrados, não os arquivos locais: aplicação prism, Git privado webapp branch dev, git-creds, builder Node.js 20 e npm-public Nexus. Aguarde build Complete antes do deploy.
-4. Configure MESSAGE=prism-c no processamento do Template de deploy. Route prism HTTP deve responder branch dev e prism-c. Preserve Templates cadastrados.
+
+Utilize o namespace **topaz**.
+
+O repositório privado `templates-c` contém dois Templates, nos arquivos `build.yaml` e `deploy.yaml`.
+
+1. O Template de construção utiliza um parâmetro que não está declarado. Identifique-o e corrija o Template.
+2. Disponibilize os Templates `build-c` e `deploy-c` no namespace.
+3. Utilize exclusivamente os Templates registrados no OpenShift para construir e disponibilizar a aplicação `prism`. A construção deve utilizar a branch `dev` do repositório privado `webapp`, o Secret `git-creds`, o builder Node.js 20 e o repositório npm-public do Nexus.
+4. A aplicação deve apresentar a mensagem `prism-c` e identificar a branch `dev` ao ser acessada pela Route HTTP `prism`.
+5. Mantenha ambos os Templates registrados e a aplicação operacional.
 
 ## Task 7 — Helm
-Namespaces **lotus-dev** e **lotus-prod**.
-1. Use chart customer-c do helm-hosted autenticado. Release customer-dev versão 0.1.0, uma réplica, customLabels.stage=dev, message=lotus-dev.
-2. Release customer-prod versão 0.1.0, uma réplica, customLabels.stage=prod, message=lotus-prod.
-3. Upgrade prod para 0.2.0 e duas réplicas; preserve mensagem e label. Aguarde Ready.
-4. Rollback prod para revisão 1: versão 0.1.0 e uma réplica. Preserve histórico.
-5. Valide Routes customer-dev e customer-prod e labels nos Deployments e pods.
+
+Utilize os namespaces **lotus-dev** e **lotus-prod**.
+
+O chart `customer-c` está disponível no repositório autenticado `helm-hosted` do Nexus.
+
+1. No namespace `lotus-dev`, instale a release `customer-dev`, versão `0.1.0`, com uma réplica. Configure o rótulo `stage=dev` no Deployment e nos pods e a mensagem `lotus-dev`.
+2. No namespace `lotus-prod`, instale a release `customer-prod`, versão `0.1.0`, com uma réplica, rótulo `stage=prod` no Deployment e nos pods e mensagem `lotus-prod`.
+3. Atualize a release de produção para a versão `0.2.0`, com duas réplicas. Preserve o rótulo e a mensagem e confirme que as duas réplicas estão prontas.
+4. Retorne a release de produção à sua revisão inicial, preservando o histórico de alterações. O estado final deve utilizar a versão `0.1.0` com uma réplica.
+5. As Routes `customer-dev` e `customer-prod` devem responder com as respectivas mensagens. Todas as configurações devem ser gerenciadas pelo Helm, sem editar o chart nem alterar manualmente os recursos implantados.
 
 ## Task 8 — Tekton
-Namespace **phoenix**.
-1. Clone repo privado tekton-reforco. Aplique manifests pipeline no namespace phoenix e investigue a falha.
-2. Declare parâmetro string maven-url na Pipeline java-pipeline e informe no PipelineRun java-build http://nexus.ex288-v3-infra.svc:8081/repository/maven-public/. Configure task inline maven-build para usar o parâmetro.
-3. Não altere pom.xml nem código Java. Recrie java-build e obtenha Succeeded com ARTIFACT_OK.
-4. Ajuste quatro manifests triggers para extrair repository.clone_url e revision, preencher parâmetros Git e Maven e workspace source.
-5. Exponha el-java-listener na Route java-listener. Envie POST JSON com repository.clone_url=http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git e revision=main. Run java-trigger-* deve terminar Succeeded com ARTIFACT_OK.
+
+Utilize o namespace **phoenix**.
+
+O repositório privado `tekton-reforco` contém uma aplicação Java e manifests de Pipeline e Triggers.
+
+1. Disponibilize os recursos de Pipeline fornecidos no repositório e investigue a falha da execução inicial.
+2. A Pipeline `java-pipeline` deve aceitar um parâmetro string chamado `maven-url`. O PipelineRun `java-build` deve utilizar o valor `http://nexus.ex288-v3-infra.svc:8081/repository/maven-public/`. A construção Maven deve efetivamente resolver as dependências através desse endereço.
+3. Corrija a execução sem modificar o código Java nem o `pom.xml`. O PipelineRun `java-build` deve terminar com sucesso e a validação do artefato deve registrar `ARTIFACT_OK`.
+4. Disponibilize os quatro recursos de Triggers fornecidos, de modo que eventos HTTP gerem novas execuções da Pipeline. O evento contém os campos `repository.clone_url` e `revision`; a execução gerada deve utilizar esses valores, o endereço Maven especificado e o workspace `source`.
+5. Exponha o serviço `el-java-listener` por uma Route chamada `java-listener`. Envie um evento POST com Content-Type application/json e o seguinte corpo:
+   ```json
+   {"repository":{"clone_url":"http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git"},"revision":"main"}
+   ```
+6. A execução gerada, com prefixo `java-trigger-`, deve terminar com sucesso e registrar `ARTIFACT_OK`.
