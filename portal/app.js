@@ -27,8 +27,8 @@ function loadState() {
   }
   s.page ||= 'activities';
   s.mode = s.mode === 'task' ? 'task' : 'exam';
-  s.variant = ['A','B','R'].includes(s.variant) ? s.variant : 'A';
-  s.sel ||= { exam: { A: 0, B: 0 }, task: 0 };
+  s.variant = ['A','B','C','R'].includes(s.variant) ? s.variant : 'A';
+  s.sel ||= { exam: { A: 0, B: 0, C: 0 }, task: 0 };
   s.sel.exercise ||= {};
   s.expanded ||= {};
   s.checks ||= {};
