@@ -3,7 +3,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require_login
 has_tekton || die "Pipelines Operator ausente"
-NS=tekton-reforco
+NS="${1:-tekton-reforco}"
+case "$NS" in tekton-reforco|phoenix) ;; *) die "namespace invalido" ;; esac
 GH="$(gitea_host)"; GU="$(git_user)"; GPW="$(git_pass)"
 [ -n "$GH" ] && [ -n "$GU" ] && [ -n "$GPW" ] || die "rode infra-up.sh"
 [ "$(http_code "$(nexus_url)/repository/maven-public/org/ex288/ex288-hello/1.0/ex288-hello-1.0.pom")" = 200 ] || die "artefato Maven ausente; revise infra-up.sh"
