@@ -99,4 +99,10 @@ npass="$(printf '%s\n' "$out" | grep -c '^PASS ' || true)"
 npass=$((npass>11?11:npass))
 TGOT=$((npass*48/11)); TTOT=48; GOT=$((GOT+TGOT)); TOT=$((TOT+TTOT)); endtask
 echo "TOTAL: $GOT / $TOT"
-[ "$GOT" = "$TOT" ]
+if [ "$TOT" -gt 0 ] && [ "$((GOT * 100 / TOT))" -ge 70 ]; then
+  echo "Resultado do simulado: APROVADO (referencia de 70%)"
+else
+  echo "Resultado do simulado: REPROVADO (referencia de 70%)"
+fi
+# Nota baixa nao e erro de execucao do corretor.
+exit 0

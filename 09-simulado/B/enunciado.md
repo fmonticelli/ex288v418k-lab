@@ -4,6 +4,8 @@
 
 Prepare com `bash scripts/simulado-preparar.sh B`. Cada task tem seu **projeto próprio** (`onyx`, `cedar`, `glacier`, `copper`, `violet`, `lantern`, `summit`, `orchard`; a T4 usa também `copper-shared`). Git interno: URL e usuário via `bash scripts/credenciais.sh`; o Secret `git-creds` existe nos projetos T1, T2, T3 e T8. Todos os nomes são exatos.
 
+Os testes HTTP abaixo usam `curl --resolve` para o CRC (IP padrão `127.0.0.1`). Se necessário, exporte `ROUTE_IP` com o IP do roteador antes de executá-los. Em ambiente com DNS funcional, pode remover a opção `--resolve`. Os testes complementam, mas não substituem, o corretor de recursos do cluster.
+
 ## Task 1 — Deploy a partir do Git, repositório com dois componentes
 
 Utilize o namespace **`onyx`** para esta atividade.
@@ -15,9 +17,15 @@ O repositório **`monorepo`** tem os diretórios `api/` (Node.js) e `site/` (est
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route gateway -n onyx -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route static-tls -n onyx -o jsonpath='{.spec.host}')
+curl -i --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route static-tls -n onyx -o jsonpath='{.spec.host}')
+curl -fsS -k --resolve "$HOST:443:${ROUTE_IP:-127.0.0.1}" "https://$HOST/"
 ```
-**Retorno esperado:** `"message":"sim-b"` e conteúdo da API do monorepo.
+**Retorno esperado:** `"message":"sim-b"` e conteúdo da API do monorepo; na Route estática, HTTP redireciona e HTTPS retorna o site.
 
 ## Task 2 — Dockerfile
 
@@ -29,7 +37,10 @@ Utilize o namespace **`cedar`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route legacy -n cedar -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route ledger -n cedar -o jsonpath='{.spec.host}')
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `"app":"webapp-docker"` (teste também `ledger`, esperado `site 1.0`).
 
@@ -44,7 +55,7 @@ A aplicação **`reports`** (monorepo, diretório `api`) foi criada e o build es
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route reports -n glacier -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `monorepo-api` e `reports-b`.
 
@@ -59,7 +70,7 @@ Utilize o namespace **`copper`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route cfgapp -n copper -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `"greeting":"SimB"` e `"lang":"en-US"`.
 
@@ -74,7 +85,7 @@ Utilize o namespace **`violet`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route slowapp -n violet -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/healthz"
 ```
 **Retorno esperado:** HTTP 200 em `/healthz` após a inicialização.
 
@@ -88,7 +99,10 @@ Utilize o namespace **`lantern`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route stack-a -n lantern -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route stack-b -n lantern -o jsonpath='{.spec.host}')
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** valor de `MESSAGE` escolhido na instanciação (teste também `stack-b`).
 
@@ -103,7 +117,7 @@ Chart local: `apps/helm/ex288-hello`.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route inventory-hello -n summit -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** mensagem da revisão 1 após rollback.
 
@@ -113,6 +127,12 @@ Utilize o namespace **`orchard`** para esta atividade.
 1. (6) O arquivo **`apps/pipeline/pipeline-broken.yaml`** define o Pipeline **`broken-ci`**, que tem defeitos: corrija-o, aplique-o neste projeto e obtenha um PipelineRun `Succeeded` (o pipeline **não** vem aplicado no projeto).
 2. (6) Pipeline **`sim-ci`** com 2 tasks encadeadas (taskSpec embutido); PipelineRun `Succeeded`.
 3. (4) BuildConfig **`native`** (S2I Node.js, repositório `webapp`, source secret) com triggers **Generic** e **ImageChange** e **post-commit hook** `npm test`.
+
+**Comandos de verificação (esta task não exige endpoint HTTP):**
+```bash
+oc get pipelineruns -n orchard
+oc get bc native -n orchard -o yaml
+```
 
 **Verificação esperada:** PipelineRuns `Succeeded` e BuildConfig `native` configurado; nenhuma Route é exigida nesta task.
 
