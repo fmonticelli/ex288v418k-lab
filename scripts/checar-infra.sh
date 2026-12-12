@@ -52,6 +52,8 @@ eula_ok() { nget /service/rest/v1/system/eula | grep -q '"accepted" *: *true'; }
 chk "EULA do Nexus Community aceito" "decisao sua: leia o EULA e rode NEXUS_ACCEPT_EULA=yes bash scripts/infra-up.sh (sem o aceite: HTTP 403 nos uploads)" eula_ok
 repos_ok() { local l; l="$(nget /service/rest/v1/repositories)"; for r in npm-proxy npm-public maven-proxy maven-hosted maven-public helm-hosted raw-hosted docker-hosted; do echo "$l" | grep -q "\"name\" *: *\"$r\"" || return 1; done; }
 chk "8 repositorios do Nexus (npm, maven, helm, raw, docker)" "rode infra-up.sh (idempotente)" repos_ok
+maven_members_ok() { nget /service/rest/v1/repositories/maven/group/maven-public | python3 -c 'import json,sys; m=json.load(sys.stdin)["group"]["memberNames"]; sys.exit(0 if {"maven-hosted","maven-proxy"}.issubset(m) else 1)'; }
+chk "maven-public inclui maven-hosted e maven-proxy" "revise os membros do grupo ou rode infra-up.sh em instalacao nova" maven_members_ok
 charts_ok() { local b; b="$(nget /repository/helm-hosted/index.yaml)"; echo "$b" | grep -q 'version: 0.1.0' && echo "$b" | grep -q 'version: 0.2.0'; }
 chk "charts ex288-hello 0.1.0 e 0.2.0 em helm-hosted" "EULA aceito? rode infra-up.sh de novo" charts_ok
 chk "artefato raw ex288/site-1.0.tar.gz" "idem" [ "$(nget /repository/raw-hosted/ex288/site-1.0.tar.gz -o /dev/null -w '%{http_code}')" = 200 ]
