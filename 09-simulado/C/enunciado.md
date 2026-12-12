@@ -84,11 +84,11 @@ O chart `customer-c` está disponível no repositório autenticado `helm-hosted`
 
 Utilize o namespace **phoenix**.
 
-O repositório privado `tekton-reforco` contém uma aplicação Java e manifests de Pipeline e Triggers.
+O repositório privado `tekton-reforco` contém uma aplicação Java, a configuração Maven `app/settings.xml` já preparada e manifests de Pipeline e Triggers. O build espera receber a URL do Nexus pela variável de ambiente `MAVEN_URL`. Não é necessário modificar o arquivo de configuração Maven.
 
 1. Disponibilize os recursos de Pipeline fornecidos no repositório e investigue a falha da execução inicial.
 2. A Pipeline `java-pipeline` deve aceitar um parâmetro string chamado `maven-url`. O PipelineRun `java-build` deve utilizar o valor `http://nexus.ex288-v3-infra.svc:8081/repository/maven-public/`. A construção Maven deve efetivamente resolver as dependências através desse endereço.
-3. Corrija a execução sem modificar o código Java nem o `pom.xml`. O PipelineRun `java-build` deve terminar com sucesso e a validação do artefato deve registrar `ARTIFACT_OK`.
+3. Corrija a execução sem modificar o código Java, o `pom.xml` nem o `settings.xml`. O PipelineRun `java-build` deve terminar com sucesso e a validação do artefato deve registrar `ARTIFACT_OK`.
 4. Disponibilize os quatro recursos de Triggers fornecidos, de modo que eventos HTTP gerem novas execuções da Pipeline. O evento contém os campos `repository.clone_url` e `revision`; a execução gerada deve utilizar esses valores, o endereço Maven especificado e o workspace `source`.
 5. Exponha o serviço `el-java-listener` por uma Route chamada `java-listener`. Envie um evento POST com Content-Type application/json e o seguinte corpo:
    ```json
