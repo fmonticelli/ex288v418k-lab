@@ -58,7 +58,9 @@ spec:
             script: |
               #!/bin/sh
               set -eu
-              mvn -B -Dmaven.repo.local=/tmp/m2 package
+              # O projeto fornece settings.xml. O ambiente deve informar MAVEN_URL.
+              : "${MAVEN_URL:?MAVEN_URL nao configurada}"
+              mvn -B -s settings.xml -Dmaven.repo.local=/tmp/m2 package
     - name: validate
       runAfter: [maven-build]
       workspaces:
