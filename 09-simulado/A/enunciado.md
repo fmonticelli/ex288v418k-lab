@@ -4,6 +4,8 @@
 
 Prepare com `bash scripts/simulado-preparar.sh A`. Cada task tem seu **projeto próprio** (`crimson`, `quartz`, `ember`, `harbor`, `cobalt`, `willow`, `falcon`, `tundra`). Git interno: URL e usuário via `bash scripts/credenciais.sh`; Secret `git-creds` já existe nos projetos T1, T2, T3 e T8. Nexus (usuário `admin`) e registry interno conforme o script de credenciais. Todos os nomes são exatos.
 
+Os testes HTTP abaixo usam `curl --resolve` para o CRC (IP padrão `127.0.0.1`). Se necessário, exporte `ROUTE_IP` com o IP do roteador antes de executá-los. Em ambiente com DNS funcional, pode remover a opção `--resolve`. Os testes complementam, mas não substituem, o corretor de recursos do cluster.
+
 ## Task 1 — Deploy a partir do Git
 
 Utilize o namespace **`crimson`** para esta atividade.
@@ -14,9 +16,15 @@ Utilize o namespace **`crimson`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route portal -n crimson -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route portal-tls -n crimson -o jsonpath='{.spec.host}')
+curl -i --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route portal-tls -n crimson -o jsonpath='{.spec.host}')
+curl -fsS -k --resolve "$HOST:443:${ROUTE_IP:-127.0.0.1}" "https://$HOST/"
 ```
-**Retorno esperado:** `"message":"sim-a"`.
+**Retorno esperado:** `"message":"sim-a"`; na Route TLS, HTTP redireciona e HTTPS retorna a mesma mensagem.
 
 ## Task 2 — Deploy a partir de um Dockerfile
 
@@ -28,7 +36,7 @@ Utilize o namespace **`quartz`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route shop -n quartz -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `"app":"webapp-docker"`.
 
@@ -42,9 +50,10 @@ Utilize o namespace **`ember`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route catalog -n ember -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/build-info"
 ```
-**Retorno esperado:** `"message":"catalog-a"`.
+**Retorno esperado:** `"message":"catalog-a"` e endereço do Nexus em `/build-info`.
 
 ## Task 4 — ConfigMap e Secret existente
 
@@ -57,7 +66,7 @@ A aplicação `cfgapp` já está implantada. O Secret **`catalog-db`** já exist
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route cfgapp -n harbor -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `"greeting":"SimA"` e `"lang":"pt-BR"`.
 
@@ -72,7 +81,8 @@ O Deployment `slowapp` demora ~30 s para subir (endpoints `/healthz` e `/ready`,
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route slowapp -n cobalt -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/healthz"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/ready"
 ```
 **Retorno esperado:** HTTP 200 em `/healthz` e `/ready` quando a aplicação estiver pronta.
 
@@ -87,7 +97,10 @@ Template fornecido: `apps/templates/webapp-template.yaml`.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route orders -n willow -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
+
+HOST=$(oc get route orders-dev -n willow -o jsonpath='{.spec.host}')
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `sim-a`.
 
@@ -102,7 +115,7 @@ O Nexus tem um repositório Helm (`helm-hosted`, exige usuário e senha) com o c
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route inventory-hello -n falcon -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `hello from helm v2`.
 
@@ -116,7 +129,7 @@ Utilize o namespace **`tundra`** para esta atividade.
 **Teste HTTP da task:**
 ```bash
 HOST=$(oc get route simapp -n tundra -o jsonpath='{.spec.host}')
-curl -fsS "http://$HOST/"
+curl -fsS --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" "http://$HOST/"
 ```
 **Retorno esperado:** `"app":"webapp-docker"`.
 
