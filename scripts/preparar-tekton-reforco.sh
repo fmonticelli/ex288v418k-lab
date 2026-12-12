@@ -7,7 +7,30 @@ NS="${1:-tekton-reforco}"
 case "$NS" in tekton-reforco|phoenix) ;; *) die "namespace invalido" ;; esac
 GH="$(gitea_host)"; GU="$(git_user)"; GPW="$(git_pass)"
 [ -n "$GH" ] && [ -n "$GU" ] && [ -n "$GPW" ] || die "rode infra-up.sh"
-[ "$(http_code "$(nexus_url)/repository/maven-public/org/ex288/ex288-hello/1.0/ex288-hello-1.0.pom")" = 200 ] || die "artefato Maven ausente; revise infra-up.sh"
+# Repara somente os artefatos de teste ausentes; nao recria a infra nem altera repositorios existentes.
+NU="$(nexus_url)"
+[ -n "$(nexus_host)" ] || die "Route Nexus ausente"
+NP="$(nexus_pass)"
+[ -n "$NP" ] || die "credencial Nexus ausente"
+artifact=org/ex288/ex288-hello/1.0/ex288-hello-1.0
+for ext in pom jar; do
+  hosted="$NU/repository/maven-hosted/$artifact.$ext"
+  public="$NU/repository/maven-public/$artifact.$ext"
+  code="$(http_code "$hosted" -u "admin:$NP")"
+  if [ "$code" = 404 ]; then
+    seed="$LAB_ROOT/apps/nexus/seed/ex288-hello-1.0.$ext"
+    [ -s "$seed" ] || die "arquivo seed ausente: $seed"
+    code="$(curl_route "$hosted" -u "admin:$NP" --upload-file "$seed" -o /dev/null -w '%{http_code}')"
+    case "$code" in 2*) echo "Maven seed $ext publicado";; *) die "upload Maven $ext HTTP $code";; esac
+  elif [ "$code" != 200 ]; then
+    die "maven-hosted $ext HTTP $code; verifique Nexus e credenciais"
+  fi
+  code="$(http_code "$public")"
+  if [ "$code" != 200 ]; then
+    authcode="$(http_code "$public" -u "admin:$NP")"
+    die "maven-public $ext HTTP $code (autenticado: $authcode); verifique acesso anonimo, membros do grupo ou cache negativo no Nexus"
+  fi
+done
 repo="http://$GH/api/v1/repos/ex288/tekton-reforco"
 code="$(http_code "$repo" -u "$GU:$GPW")"
 if [ "$code" = 404 ]; then

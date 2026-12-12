@@ -56,6 +56,8 @@ charts_ok() { local b; b="$(nget /repository/helm-hosted/index.yaml)"; echo "$b"
 chk "charts ex288-hello 0.1.0 e 0.2.0 em helm-hosted" "EULA aceito? rode infra-up.sh de novo" charts_ok
 chk "artefato raw ex288/site-1.0.tar.gz" "idem" [ "$(nget /repository/raw-hosted/ex288/site-1.0.tar.gz -o /dev/null -w '%{http_code}')" = 200 ]
 chk "JAR de teste em maven-hosted" "idem" [ "$(nget /repository/maven-hosted/org/ex288/ex288-hello/1.0/ex288-hello-1.0.jar -o /dev/null -w '%{http_code}')" = 200 ]
+chk "POM de teste em maven-public (anonimo)" "rode scripts/preparar-tekton-reforco.sh ou revise o Nexus" [ "$(http_code "$NU/repository/maven-public/org/ex288/ex288-hello/1.0/ex288-hello-1.0.pom")" = 200 ]
+chk "JAR de teste em maven-public (anonimo)" "rode scripts/preparar-tekton-reforco.sh ou revise o Nexus" [ "$(http_code "$NU/repository/maven-public/org/ex288/ex288-hello/1.0/ex288-hello-1.0.jar")" = 200 ]
 chk "anonimo: helm-hosted exige login (401)" "R7 passo 4 (so maven e npm sao anonimos)" [ "$(http_code "$NU/repository/helm-hosted/index.yaml")" = 401 ]
 opt "anonimo: npm-public responde 200 (precisa de internet no CRC para o proxy npm)" "sem internet no CRC o proxy npm nao busca pacotes" [ "$(http_code "$NU/repository/npm-public/ms")" = 200 ]
 
