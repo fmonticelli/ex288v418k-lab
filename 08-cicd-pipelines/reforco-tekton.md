@@ -15,7 +15,18 @@
 - Aplique os quatro manifests de triggers/; ajuste o TriggerBinding para extrair repository.clone_url e revision do JSON do evento.
 - Ajuste o TriggerTemplate para criar um PipelineRun com os parâmetros de Git e Maven corretos e workspace source.
 - Exponha o serviço el-java-listener em uma Route java-listener.
-- Envie um POST JSON à Route com Content-Type application/json. Exemplo de corpo: `{"repository":{"clone_url":"http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git"},"revision":"main"}`.
+- Execute o comando abaixo após configurar a Route:
+
+```bash
+HOST=$(oc get route java-listener -n tekton-reforco -o jsonpath='{.spec.host}')
+curl -i --resolve "$HOST:80:${ROUTE_IP:-127.0.0.1}" \
+  -X POST "http://$HOST" \
+  -H 'Content-Type: application/json' \
+  -d '{"repository":{"clone_url":"http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git"},"revision":"main"}'
+```
+
+Retorno esperado: HTTP 202 (evento aceito). O teste usa o IP do roteador CRC em `ROUTE_IP` (padrão `127.0.0.1`); com DNS funcional, pode remover `--resolve`.
+
 - O PipelineRun gerado (prefixo java-trigger-) deve terminar Succeeded e produzir ARTIFACT_OK. Use somente o endpoint local de laboratório; não exponha a Route à internet.
 
 Valide com `bash scripts/validar-tekton-reforco.sh`. Limpe com `bash scripts/limpar-tekton-reforco.sh`. O Nexus pode precisar de acesso externo para popular seu cache de plugins Maven na primeira execução. A execução inicial falha por falta da variável de ambiente exigida pelo build. Não há bloqueio de egress imposto ao cluster.
