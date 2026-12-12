@@ -108,6 +108,27 @@ mkrepo npm-public npm/group "{\"name\":\"npm-public\",\"online\":true,$ST},\"gro
 mkrepo maven-proxy maven/proxy "{\"name\":\"maven-proxy\",\"online\":true,$ST},\"proxy\":{\"remoteUrl\":\"https://repo1.maven.org/maven2/\",\"contentMaxAge\":-1,\"metadataMaxAge\":1440},\"negativeCache\":{\"enabled\":true,\"timeToLive\":1440},\"httpClient\":{\"blocked\":false,\"autoBlock\":true},\"maven\":{\"versionPolicy\":\"RELEASE\",\"layoutPolicy\":\"PERMISSIVE\"}}"
 mkrepo maven-hosted maven/hosted "{\"name\":\"maven-hosted\",\"online\":true,$ST,\"writePolicy\":\"allow\"},\"maven\":{\"versionPolicy\":\"RELEASE\",\"layoutPolicy\":\"STRICT\"}}"
 mkrepo maven-public maven/group "{\"name\":\"maven-public\",\"online\":true,$ST},\"group\":{\"memberNames\":[\"maven-hosted\",\"maven-proxy\"]}}"
+
+# Nexus ja traz maven-public por padrao. Garanta os membros do lab sem remover os existentes.
+# GET retorna campos somente leitura; envie apenas os campos aceitos pelo PUT.
+group_api=/service/rest/v1/repositories/maven/group/maven-public
+group_json="$(nxa "$group_api" -f)" || die "nao consegui consultar maven-public"
+group_payload="$(printf '%s' "$group_json" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+old = d["group"]["memberNames"]
+members = list(dict.fromkeys(["maven-hosted", "maven-proxy"] + old))
+if members != old:
+    print(json.dumps({"name": d["name"], "online": d["online"], "storage": d["storage"], "group": {"memberNames": members}}))
+')" || die "configuracao invalida de maven-public"
+if [ -n "$group_payload" ]; then
+  c="$(nxa "$group_api" -X PUT "${JSON[@]}" -d "$group_payload" -o /dev/null -w '%{http_code}')"
+  case "$c" in 2*) echo "   membros de maven-public atualizados";; *) die "atualizacao de maven-public HTTP $c";; esac
+  c="$(nxa /service/rest/v1/repositories/maven-public/invalidate-cache -X POST -o /dev/null -w '%{http_code}')"
+  case "$c" in 2*) ;; *) echo "   AVISO: invalidacao do cache maven-public HTTP $c";; esac
+fi
+nxa "$group_api" -f | python3 -c 'import json,sys; m=json.load(sys.stdin)["group"]["memberNames"]; sys.exit(0 if m[:2]==["maven-hosted","maven-proxy"] else 1)' || die "maven-public sem membros esperados"
+
 mkrepo helm-hosted helm/hosted "{\"name\":\"helm-hosted\",\"online\":true,$ST,\"writePolicy\":\"allow\"}}"
 mkrepo raw-hosted raw/hosted "{\"name\":\"raw-hosted\",\"online\":true,$ST,\"writePolicy\":\"allow\"}}"
 mkrepo docker-hosted docker/hosted "{\"name\":\"docker-hosted\",\"online\":true,$ST,\"writePolicy\":\"allow\"},\"docker\":{\"v1Enabled\":false,\"forceBasicAuth\":true,\"httpPort\":5000}}"
@@ -148,6 +169,11 @@ for ext in jar pom; do
     -o /dev/null -w "   maven ex288-hello-1.0.$ext -> HTTP %{http_code}\n"
 done
 case "$tmp" in */v3-nexus-*) rm -rf "$tmp" ;; esac
+for ext in pom jar; do
+  c="$(http_code "$NU/repository/maven-public/org/ex288/ex288-hello/1.0/ex288-hello-1.0.$ext")"
+  [ "$c" = 200 ] || die "maven-public $ext anonimo HTTP $c"
+done
+
 
 echo
 echo "Pronto. Git: http://$GH  Nexus: $NU   (senhas: bash scripts/credenciais.sh --show)"
