@@ -36,15 +36,40 @@ code="$(http_code "$repo" -u "$GU:$GPW")"
 if [ "$code" = 404 ]; then
   [ "$(http_code "http://$GH/api/v1/user/repos" -u "$GU:$GPW" -H 'Content-Type: application/json' -d '{"name":"tekton-reforco","private":true,"default_branch":"main"}')" = 201 ] || die "falha ao criar repo"
 elif [ "$code" != 200 ]; then die "Gitea HTTP $code"; fi
-# Publica apenas se main ainda nao existe (permite repetir preparo sem sobrescrever trabalho).
+# Publica o material inicial ou migra a versao antiga sem sobrescrever solucoes.
 git_resolve_env
 url="$(git_url tekton-reforco)"
-if ! git ls-remote --exit-code "$url" refs/heads/main >/dev/null; then
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' EXIT
-  cp -a "$LAB_ROOT/apps/git-repos/tekton-reforco/." "$tmp/"
-  (cd "$tmp"; git init -q -b main; git add .; git -c user.name=ex288 -c user.email=ex288@example.invalid commit -qm 'lab inicial'; git push "$url" main)
-fi
+seed_dir="$LAB_ROOT/apps/git-repos/tekton-reforco"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+rc=0
+git ls-remote --exit-code "$url" refs/heads/main >/dev/null || rc=$?
+case "$rc" in
+  2)
+    cp -a "$seed_dir/." "$tmp/"
+    (cd "$tmp"; git init -q -b main; git add .; git -c user.name=ex288 -c user.email=ex288@example.invalid commit -qm 'lab inicial'; git push "$url" main)
+    ;;
+  0)
+    git clone -q --branch main --single-branch "$url" "$tmp"
+    if ! test -e "$tmp/app/settings.xml"; then
+      cp "$seed_dir/app/settings.xml" "$tmp/app/settings.xml"
+    elif ! cmp -s "$seed_dir/app/settings.xml" "$tmp/app/settings.xml"; then
+      die "settings.xml do Gitea foi personalizado; revise sem sobrescrever seu trabalho"
+    fi
+    # Migra o manifesto antigo somente se seu blob for exatamente o original.
+    if [ "$(git -C "$tmp" hash-object pipeline/pipeline.yaml)" = a22209dd315b246a13fc8cbe8d99ff69b44da943 ]; then
+      cp "$seed_dir/pipeline/pipeline.yaml" "$tmp/pipeline/pipeline.yaml"
+    elif ! cmp -s "$seed_dir/pipeline/pipeline.yaml" "$tmp/pipeline/pipeline.yaml"; then
+      die "pipeline.yaml do Gitea foi personalizado; preserve sua solucao e revise a migracao"
+    fi
+    git -C "$tmp" add -- app/settings.xml pipeline/pipeline.yaml
+    if ! git -C "$tmp" diff --cached --quiet; then
+      git -C "$tmp" -c user.name=ex288 -c user.email=ex288@example.invalid commit -qm 'Atualiza material inicial: configuracao Maven fornecida'
+      git -C "$tmp" push origin main
+    fi
+    ;;
+  *) die "falha ao consultar Git interno (git ls-remote: $rc)" ;;
+esac
 new_project "$NS"
 oc create secret generic git-creds -n "$NS" --from-literal=username="$GU" --from-literal=password="$GPW" --dry-run=client -o yaml | oc apply -f -
 for i in $(seq 1 60); do exists "$NS" sa pipeline && break; sleep 2; done

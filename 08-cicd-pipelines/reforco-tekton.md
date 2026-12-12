@@ -1,13 +1,13 @@
 # T8 — Reforço Tekton (40 minutos)
 
-**Status: NÃO VALIDADO NO CLUSTER.** Exercício autoral; requer Pipelines Operator, Gitea e Nexus do lab. Use `bash scripts/preparar-tekton-reforco.sh`. Namespace: `tekton-reforco`. Os manifests estão em `apps/git-repos/tekton-reforco/` e no Git interno, repo privado `ex288/tekton-reforco`. Clone o repo para uma área de trabalho antes de editar. O preparo publica o repo inicial apenas se ainda não existir; a limpeza não apaga o repo.
+**Status: NÃO VALIDADO NO CLUSTER.** Exercício autoral; requer Pipelines Operator, Gitea e Nexus do lab. Use `bash scripts/preparar-tekton-reforco.sh`. Namespace: `tekton-reforco`. Os manifests estão em `apps/git-repos/tekton-reforco/` e no Git interno, repo privado `ex288/tekton-reforco`. Clone o repo para uma área de trabalho antes de editar. O preparo publica o repo inicial ou migra a versão original anterior sem sobrescrever soluções personalizadas; a limpeza não apaga o repo. O arquivo `app/settings.xml` já está preparado e o build espera receber a URL do Nexus pela variável de ambiente `MAVEN_URL`.
 
 **E1 — Corrigir o build manual.**
 
 - Aplique pipeline/pvc.yaml, pipeline/pipeline.yaml e pipeline/pipelinerun.yaml; investigue a falha inicial.
 - Declare o parâmetro string `maven-url` na Pipeline java-pipeline e forneça o valor no PipelineRun java-build.
 - Faça a task inline maven-build utilizar o parâmetro para resolver plugins e dependências no Nexus: `http://nexus.ex288-v3-infra.svc:8081/repository/maven-public/`.
-- Não altere pom.xml nem o código Java. Recrie o PipelineRun com o mesmo nome após corrigir os manifests.
+- Não altere pom.xml, settings.xml nem o código Java. Recrie o PipelineRun com o mesmo nome após corrigir os manifests.
 - Obtenha Succeeded e um JAR válido no workspace. O log deve mostrar a resolução da dependência org.ex288:ex288-hello:1.0 pelo Nexus e a mensagem ARTIFACT_OK.
 
 **E2 — Automatizar com Triggers.**
@@ -18,4 +18,4 @@
 - Envie um POST JSON à Route com Content-Type application/json. Exemplo de corpo: `{"repository":{"clone_url":"http://gitea.ex288-v3-infra.svc:3000/ex288/tekton-reforco.git"},"revision":"main"}`.
 - O PipelineRun gerado (prefixo java-trigger-) deve terminar Succeeded e produzir ARTIFACT_OK. Use somente o endpoint local de laboratório; não exponha a Route à internet.
 
-Valide com `bash scripts/validar-tekton-reforco.sh`. Limpe com `bash scripts/limpar-tekton-reforco.sh`. O Nexus pode precisar de acesso externo para popular seu cache de plugins Maven na primeira execução. A dependência privada garante a falha inicial mesmo se Maven Central estiver acessível. Não há bloqueio de egress imposto ao cluster.
+Valide com `bash scripts/validar-tekton-reforco.sh`. Limpe com `bash scripts/limpar-tekton-reforco.sh`. O Nexus pode precisar de acesso externo para popular seu cache de plugins Maven na primeira execução. A execução inicial falha por falta da variável de ambiente exigida pelo build. Não há bloqueio de egress imposto ao cluster.
